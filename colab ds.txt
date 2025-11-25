@@ -1,0 +1,170 @@
+Cell #1
+# 1. Import libraries
+import pandas as pd
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import classification_report, accuracy_score
+
+# 2. Load the dataset (after saving it as CSV if needed)
+df = pd.read_csv('/content/data_science_dataset.csv')  # Change filename if needed
+
+# 3. Drop columns with >80% missing values
+threshold = 0.8
+row_count = len(df)
+drop_cols = [col for col in df.columns if df[col].isnull().sum() / row_count > threshold]
+df.drop(columns=drop_cols, inplace=True)
+
+# 4. Drop rows with missing values in important columns
+important_cols = ['Start Year', 'Start Month', 'Country', 'Disaster Type']
+df.dropna(subset=important_cols, inplace=True)
+
+# 5. Fill remaining missing values (optional, to simplify)
+df.fillna('Unknown', inplace=True)
+
+# 6. Select input features and target
+features = ['Start Year', 'Start Month', 'Country']
+target = 'Disaster Type'
+
+X = df[features]
+y = df[target]
+
+# 7. Encode categorical variables
+le_country = LabelEncoder()
+X['Country'] = le_country.fit_transform(X['Country'])
+
+le_target = LabelEncoder()
+y = le_target.fit_transform(y)
+
+# 8. Train-test split
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# 9. Train the model
+model = RandomForestClassifier()
+model.fit(X_train, y_train)
+
+# 10. Evaluate the model
+y_pred = model.predict(X_test)
+print("✅ Accuracy:", accuracy_score(y_test, y_pred))
+print("\n📊 Classification Report:\n", classification_report(y_test, y_pred))
+
+# 11. Predict using new user input
+user_input = pd.DataFrame([{
+    'Start Year': 2023,
+    'Start Month': 7,
+    'Country': le_country.transform(['India'])[0]  # change as per input
+}])
+
+predicted_disaster = le_target.inverse_transform(model.predict(user_input))[0]
+print("\n🌪️ Predicted Disaster Type:", predicted_disaster)
+
+cell #2
+
+# 1. Install dependencies (if needed)
+!pip install -q scikit-learn pandas matplotlib
+
+# 2. Import libraries
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.ensemble import RandomForestClassifier, GradientBoostingClassifier
+from sklearn.metrics import classification_report, accuracy_score
+
+# 3. Upload your CSV (or mount from Google Drive if needed)
+from google.colab import files
+uploaded = files.upload()
+
+# 4. Load dataset
+df = pd.read_csv(next(iter(uploaded)))
+
+# 5. Drop columns with >80% missing values
+threshold = 0.8
+row_count = len(df)
+drop_cols = [col for col in df.columns if df[col].isnull().sum() / row_count > threshold]
+df.drop(columns=drop_cols, inplace=True)
+
+# 6. Drop rows with missing values in important columns
+important_cols = ['Start Year', 'Start Month', 'Country', 'Disaster Type']
+df.dropna(subset=important_cols, inplace=True)
+
+# 7. Fill remaining missing values
+df.fillna('Unknown', inplace=True)
+
+# 8. Feature and Target selection
+features = ['Start Year', 'Start Month', 'Country']
+target = 'Disaster Type'
+
+X = df[features].copy()
+y = df[target].copy()
+
+# 9. Encode categorical values
+le_country = LabelEncoder()
+X['Country'] = le_country.fit_transform(X['Country'])
+
+le_target = LabelEncoder()
+y = le_target.fit_transform(y)
+
+# 10. Split data
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# 11. Random Forest Model
+rf_model = RandomForestClassifier()
+rf_model.fit(X_train, y_train)
+rf_pred = rf_model.predict(X_test)
+rf_acc = accuracy_score(y_test, rf_pred)
+print("🌲 Random Forest Accuracy:", rf_acc)
+print("📋 RF Classification Report:\n", classification_report(y_test, rf_pred))
+
+# 12. Gradient Boosting Model
+gb_model = GradientBoostingClassifier()
+gb_model.fit(X_train, y_train)
+gb_pred = gb_model.predict(X_test)
+gb_acc = accuracy_score(y_test, gb_pred)
+print("⚡ Gradient Boosting Accuracy:", gb_acc)
+print("📋 GB Classification Report:\n", classification_report(y_test, gb_pred))
+
+# 13. Comparison Graph
+models = ['Random Forest', 'Gradient Boosting']
+scores = [rf_acc, gb_acc]
+
+plt.figure(figsize=(7, 5))
+plt.bar(models, scores, color=['green', 'orange'])
+plt.title("Model Accuracy Comparison")
+plt.ylabel("Accuracy")
+plt.ylim(0, 1)
+for i, score in enumerate(scores):
+    plt.text(i, score + 0.02, f"{score:.2f}", ha='center', fontsize=12)
+plt.grid(True, linestyle="--", alpha=0.6)
+plt.show()
+
+cell #3
+def predict_from_input():
+    # Prompt user for year, month, country
+    year = int(input("Enter the start year (e.g., 2023): ").strip())
+    month = int(input("Enter the start month [1-12]: ").strip())
+    country_name = input("Enter the country name (e.g., India): ").strip()
+
+    # Handle unseen countries
+    if country_name not in le_country.classes_:
+        print(f"Warning: '{country_name}' not seen during training. It will be mapped to 'Unknown'.")
+        country_code = le_country.transform(['Unknown'])[0]
+    else:
+        country_code = le_country.transform([country_name])[0]
+
+    # Build input DataFrame
+    sample_df = pd.DataFrame([{
+        'Start Year': year,
+        'Start Month': month,
+        'Country': country_code
+    }])
+
+    # Predict and inverse-transform label
+    pred_code = gb_model.predict(sample_df)[0]
+    pred_label = le_target.inverse_transform([pred_code])[0]
+    print(f"🌍 Predicted Disaster Type: {pred_label}")
+
+if __name__ == "__main__":
+    predict_from_input()
